@@ -1,0 +1,51 @@
+name: Windows PowerShell tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Parse PowerShell scripts
+        shell: powershell
+        run: |
+          $failed = $false
+          Get-ChildItem -Path . -Filter *.ps1 -Recurse | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $failed = $true
+              $errors | ForEach-Object { Write-Error "$($_.Extent.File):$($_.Extent.StartLineNumber): $($_.Message)" }
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Run scanner contract regression
+        shell: powershell
+        run: .\tests\Invoke-ScannerContractRegression.ps1
+
+      - name: Run remediation regression
+        shell: powershell
+        run: .\tests\Invoke-RemediationRegression.ps1 -Root "$env:RUNNER_TEMP\IR_Remediation_Regression"
+
+      - name: Check repository for runtime reports
+        shell: powershell
+        run: |
+          $forbidden = Get-ChildItem -Path . -Recurse -Force | Where-Object {
+            $_.Name -match '^(IR_Scan_|RemediationEvidence$|scan_transcript\.txt$|context\.json$)'
+          }
+          if ($forbidden) {
+            $forbidden.FullName | ForEach-Object { Write-Error "Runtime artifact committed: $_" }
+            exit 1
+          }

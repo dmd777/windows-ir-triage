@@ -1,0 +1,30 @@
+# Runtime reports and evidence
+IR_Scan_*/
+Remediation/
+RemediationEvidence/
+scan_transcript.txt
+context.json
+customer_action_plan.*
+high_risk_findings.*
+
+# Archives and local tooling
+*.zip
+*.7z
+*.log
+.vscode/
+.idea/
+.reports/
+
+# Sensitive local configuration and forensic artifacts
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.dmp
+*.evtx
+*.etl
+*.pcap
+*.pcapng
+*.reg
